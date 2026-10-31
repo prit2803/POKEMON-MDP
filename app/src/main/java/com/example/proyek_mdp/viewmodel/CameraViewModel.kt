@@ -26,7 +26,28 @@ class CameraViewModel(
     fun loadPokemon(userId: Int) {
         viewModelScope.launch {
             try {
-                _pokemonList.value = pokemonRepository.getPokemonByUser(userId)
+                val ownedPokemon = pokemonRepository.getPokemonByUser(userId)
+                val customPokemon = listOf(
+                    PokemonEntity(
+                        userId = userId,
+                        speciesId = 10001,
+                        name = "Siberion",
+                        hp = 100,
+                        imageUrl = "file:///android_asset/models/siberion T pose DEPAN.png"
+                    ),
+                    PokemonEntity(
+                        userId = userId,
+                        speciesId = 10002,
+                        name = "Sibest",
+                        hp = 100,
+                        imageUrl = "file:///android_asset/models/SIBEST.png"
+                    )
+                )
+
+                val ownedNames = ownedPokemon.map { it.name.lowercase().trim() }.toSet()
+                _pokemonList.value = ownedPokemon + customPokemon.filter {
+                    it.name.lowercase() !in ownedNames
+                }
             } catch (e: Exception) {
                 _pokemonList.value = emptyList()
                 _error.value = e.message ?: "Gagal memuat daftar Pokemon"

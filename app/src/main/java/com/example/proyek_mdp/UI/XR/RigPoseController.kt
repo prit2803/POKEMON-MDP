@@ -55,6 +55,21 @@ class RigPoseController(
     fun skinIndexByPrefix(prefix: String): Int =
         nameToSkinIndex.entries.firstOrNull { it.key.startsWith(prefix, ignoreCase = true) }?.value ?: -1
 
+    fun skinIndexByPrefixes(prefixes: List<String>): Int =
+        prefixes.firstNotNullOfOrNull { prefix ->
+            nameToSkinIndex.entries.firstOrNull {
+                it.key.startsWith(prefix, ignoreCase = true)
+            }?.value
+        } ?: -1
+
+    fun skinIndexByTokens(tokenGroups: List<List<String>>): Int =
+        tokenGroups.firstNotNullOfOrNull { tokens ->
+            nameToSkinIndex.entries.firstOrNull { entry ->
+                val name = entry.key.lowercase()
+                tokens.all { token -> name.contains(token.lowercase()) }
+            }?.value
+        } ?: -1
+
     fun parentOf(index: Int): Int = if (index in parents.indices) parents[index] else -1
 
     fun restGlobalOf(index: Int): FloatArray = restGlobal[index]

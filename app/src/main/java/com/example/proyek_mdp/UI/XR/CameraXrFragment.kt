@@ -154,7 +154,7 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
     private val smoothZ = FloatArray(33)
     private var smoothInit = false
     private val smoothAlpha = 0.35f
-    private val posSmoothAlpha = 0.25f
+    private val posSmoothAlpha = 0.55f
     private var hasFollowTarget = false
     private var lastNodeX = 0f
     private var lastNodeY = 0f
@@ -260,7 +260,7 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
             sceneView.onSessionUpdated = { _, frame ->
                 if (currentMode == XrMode.TRACKING && !isDetectingPose) {
                     val now = System.currentTimeMillis()
-                    if (now - lastPoseDetectTime >= 100) { // ~10 fps
+                    if (now - lastPoseDetectTime >= 50) { // ~20 fps
                         lastPoseDetectTime = now
                         handlePoseFrame(frame)
                     }
@@ -828,8 +828,23 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
         // LENGAN
         val arms = listOf(ArmSpec("L", 11, 13, 15), ArmSpec("R", 12, 14, 16))
         for (arm in arms) {
-            val upper = rig.skinIndexByPrefix("${arm.side}Arm")
-            val fore = rig.skinIndexByPrefix("${arm.side}ForeArm")
+            val side = if (arm.side == "L") "left" else "right"
+            val upper = rig.skinIndexByTokens(listOf(
+                listOf("${side}arm"), listOf("${side}", "upperarm"),
+                listOf("${side}", "upper_arm"), listOf("arm", if (arm.side == "L") ".l" else ".r")
+            )).takeIf { it >= 0 } ?: rig.skinIndexByPrefixes(if (arm.side == "L") {
+                listOf("LArm", "LeftArm", "mixamorig:LeftArm")
+            } else {
+                listOf("RArm", "RightArm", "mixamorig:RightArm")
+            })
+            val fore = rig.skinIndexByTokens(listOf(
+                listOf("${side}forearm"), listOf("${side}", "fore_arm"),
+                listOf("forearm", if (arm.side == "L") ".l" else ".r")
+            )).takeIf { it >= 0 } ?: rig.skinIndexByPrefixes(if (arm.side == "L") {
+                listOf("LForeArm", "LeftForeArm", "mixamorig:LeftForeArm")
+            } else {
+                listOf("RForeArm", "RightForeArm", "mixamorig:RightForeArm")
+            })
             if (upper < 0 || fore < 0) continue
 
             val wUpper = worldToModel(rotateVecByPose(cameraPose, screenDirection(arm.shoulder, arm.elbow)))
@@ -851,7 +866,13 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
             overrides[fore] = RigPoseController.mat3Mul(RigPoseController.mat3Transpose(desiredGlobalUpper), desiredGlobalFore)
 
             // Tangan (wrist -> ujung telunjuk) supaya gerakan tangan lebih hidup
-            val hand = rig.skinIndexByPrefix("${arm.side}Hand")
+            val hand = rig.skinIndexByTokens(listOf(
+                listOf("${side}hand"), listOf("hand", if (arm.side == "L") ".l" else ".r")
+            )).takeIf { it >= 0 } ?: rig.skinIndexByPrefixes(if (arm.side == "L") {
+                listOf("LHand", "LeftHand", "mixamorig:LeftHand")
+            } else {
+                listOf("RHand", "RightHand", "mixamorig:RightHand")
+            })
             if (hand >= 0) {
                 val indexTip = if (arm.side == "L") 19 else 20
                 val wHand = worldToModel(rotateVecByPose(cameraPose, screenDirection(arm.wrist, indexTip)))
@@ -945,7 +966,7 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
 
     /** Cari tulang kepala berdasarkan penamaan rig (mis. "Head" atau "head"). */
     private fun headBone(rig: RigPoseController): Int {
-        for (c in listOf("Head", "head", "Head_")) {
+        for (c in listOf("Head", "head", "Head_", "mixamorig:Head")) {
             val i = rig.skinIndexByPrefix(c)
             if (i >= 0) return i
         }
@@ -1016,19 +1037,36 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
 
     /** Cari tulang kaki berdasarkan penamaan rig (mis. "LThigh" atau "left_leg_01"). */
     private fun legBone(rig: RigPoseController, side: String, part: LegPart): Int {
+        val sideName = if (side == "L") "left" else "right"
+        val tokenMatch = when (part) {
+            LegPart.THIGH -> listOf(
+                listOf("${sideName}thigh"), listOf("${sideName}", "upleg"),
+                listOf("thigh", if (side == "L") ".l" else ".r")
+            )
+            LegPart.SHIN -> listOf(
+                listOf("${sideName}leg"), listOf("${sideName}", "lowerleg"),
+                listOf("shin", if (side == "L") ".l" else ".r")
+            )
+            LegPart.FOOT -> listOf(
+                listOf("${sideName}foot"), listOf("foot", if (side == "L") ".l" else ".r")
+            )
+        }
+        val tokenIndex = rig.skinIndexByTokens(tokenMatch)
+        if (tokenIndex >= 0) return tokenIndex
+
         val candidates = when (part) {
             LegPart.THIGH -> if (side == "L")
-                listOf("LThigh", "left_leg_01", "LeftUpLeg", "UpLeg_L")
+                listOf("LThigh", "left_leg_01", "LeftUpLeg", "UpLeg_L", "mixamorig:LeftUpLeg")
             else
-                listOf("RThigh", "right_leg_01", "RightUpLeg", "UpLeg_R")
+                listOf("RThigh", "right_leg_01", "RightUpLeg", "UpLeg_R", "mixamorig:RightUpLeg")
             LegPart.SHIN -> if (side == "L")
-                listOf("LLeg", "left_leg_02", "LeftLeg", "Leg_L")
+                listOf("LLeg", "left_leg_02", "LeftLeg", "Leg_L", "mixamorig:LeftLeg")
             else
-                listOf("RLeg", "right_leg_02", "RightLeg", "Leg_R")
+                listOf("RLeg", "right_leg_02", "RightLeg", "Leg_R", "mixamorig:RightLeg")
             LegPart.FOOT -> if (side == "L")
-                listOf("LFoot", "left_foot", "LeftFoot", "Foot_L")
+                listOf("LFoot", "left_foot", "LeftFoot", "Foot_L", "mixamorig:LeftFoot")
             else
-                listOf("RFoot", "right_foot", "RightFoot", "Foot_R")
+                listOf("RFoot", "right_foot", "RightFoot", "Foot_R", "mixamorig:RightFoot")
         }
         for (c in candidates) {
             val i = rig.skinIndexByPrefix(c)
@@ -1586,7 +1624,11 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
         val pokemon = selectedPokemon
         if (pokemon == null) return "models/pikachu.glb"
         val pokemonName = pokemon.name.lowercase().trim()
-        return "models/$pokemonName.glb"
+        return when (pokemonName) {
+            "sibest" -> "models/SIBEST_Android_AR_v2.glb"
+            "siberion" -> "models/Siberion_Android_AR_NaturalBeak.glb"
+            else -> "models/$pokemonName.glb"
+        }
     }
 
     private fun applyScaleToAll() {

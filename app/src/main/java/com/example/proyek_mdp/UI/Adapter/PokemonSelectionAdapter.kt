@@ -35,8 +35,14 @@ class PokemonSelectionAdapter(
         holder.tvLevel.text = "Lv. ${pokemon.level} | HP: ${pokemon.hp}"
 
         // Load image with Glide
+        val imageSource = when (pokemon.name.lowercase().trim()) {
+            "sibest" -> "file:///android_asset/models/SIBEST.png"
+            "siberion" -> "file:///android_asset/models/siberion T pose DEPAN.png"
+            else -> pokemon.imageUrl
+        }
+
         Glide.with(holder.itemView.context)
-            .load(pokemon.imageUrl)
+            .load(imageSource)
             .placeholder(R.drawable.ic_pokemon_placeholder)
             .error(R.drawable.ic_pokemon_placeholder)
             .into(holder.ivPokemon)
