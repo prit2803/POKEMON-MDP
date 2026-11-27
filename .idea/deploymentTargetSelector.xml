@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-07-13T09:04:19.103104300Z">
+        <DropdownSelection timestamp="2026-10-31T08:42:52.798112300Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=RR8T200ZJLE" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\chichi2\.android\avd\XR_Headset.avd" />
             </handle>
           </Target>
         </DropdownSelection>

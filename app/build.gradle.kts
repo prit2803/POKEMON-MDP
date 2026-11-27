@@ -12,7 +12,7 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.example.proyek_mdp"
-    compileSdk = 35 // Ubah ke 35 (Android 15) agar stabil
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.proyek_mdp"
@@ -22,10 +22,9 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Hanya sertakan native lib untuk HP (ARM). Menghilangkan x86/x86_64
-        // (emulator) menghemat ~58 MB.
+        // Include x86_64 so Android XR Emulator uses native libraries.
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
 
@@ -106,6 +105,10 @@ dependencies {
     // ARCore & SceneView
     implementation("com.google.ar:core:1.48.0")
     implementation("io.github.sceneview:arsceneview:2.3.0")
+    // Jetpack XR foundation. XR session is created only on Android XR devices.
+    implementation("androidx.xr.runtime:runtime:1.0.0-beta02")
+    implementation("androidx.xr.scenecore:scenecore:1.0.0-beta02")
+    implementation("androidx.xr.arcore:arcore:1.0.0-beta02")
     implementation("io.coil-kt:coil:2.7.0")
 
     // 1. TAMBAHKAN INI (Lifecycle KTX - Ini yang menyediakan lifecycleScope)

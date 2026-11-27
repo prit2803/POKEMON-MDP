@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.proyek_mdp.R
 import com.example.proyek_mdp.Data.local.entity.PokemonEntity
+import com.example.proyek_mdp.UI.XR.PokemonAssetResolver
 
 class PokemonSelectionAdapter(
     private var pokemonList: List<PokemonEntity>,
@@ -35,11 +36,7 @@ class PokemonSelectionAdapter(
         holder.tvLevel.text = "Lv. ${pokemon.level} | HP: ${pokemon.hp}"
 
         // Load image with Glide
-        val imageSource = when (pokemon.name.lowercase().trim()) {
-            "sibest" -> "file:///android_asset/models/SIBEST.png"
-            "siberion" -> "file:///android_asset/models/siberion T pose DEPAN.png"
-            else -> pokemon.imageUrl
-        }
+        val imageSource = PokemonAssetResolver.imagePath(pokemon.name) ?: pokemon.imageUrl
 
         Glide.with(holder.itemView.context)
             .load(imageSource)

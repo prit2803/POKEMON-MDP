@@ -1,5 +1,5 @@
 [versions]
-agp = "8.7.3" # Gunakan versi stabil
+agp = "8.13.2"
 coreKtx = "1.15.0" # Turunkan dari 1.18.0 agar lebih stabil dengan SDK 35
 junit = "4.13.2"
 junitVersion = "1.2.1"

@@ -1,5 +1,6 @@
 package com.example.proyek_mdp.UI.XR
 
+import android.content.Intent
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -63,6 +64,16 @@ import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 
 class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
+    private var redirectedToAndroidXr = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (XrCapability.isAndroidXrAvailable(requireContext())) {
+            redirectedToAndroidXr = true
+            startActivity(Intent(requireContext(), AndroidXRActivity::class.java))
+            parentFragmentManager.popBackStack()
+        }
+    }
 
     // ===== VIEWS =====
     private lateinit var sceneView: ARSceneView
@@ -176,6 +187,7 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
     // ===== LIFECYCLE =====
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (redirectedToAndroidXr) return
         viewDestroyed = false
 
         sessionManager = SessionManager(requireContext())
@@ -1621,14 +1633,7 @@ class CameraXRFragment : Fragment(R.layout.fragment_camera_xr) {
 
     // ===== HELPERS =====
     private fun getModelPath(): String {
-        val pokemon = selectedPokemon
-        if (pokemon == null) return "models/pikachu.glb"
-        val pokemonName = pokemon.name.lowercase().trim()
-        return when (pokemonName) {
-            "sibest" -> "models/SIBEST_Android_AR_v2.glb"
-            "siberion" -> "models/Siberion_Android_AR_NaturalBeak.glb"
-            else -> "models/$pokemonName.glb"
-        }
+        return PokemonAssetResolver.modelPath(selectedPokemon?.name)
     }
 
     private fun applyScaleToAll() {
